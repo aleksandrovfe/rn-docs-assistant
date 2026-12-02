@@ -1,0 +1,298 @@
+{
+  "effort": "medium",
+  "results": [
+    {
+      "question": "FlatList re-renders all items",
+      "status": "ok",
+      "answer": "Based on the docs, these are the main things that control when a FlatList re-renders and how to keep it from re-rendering more than needed:\n\n1. **FlatList is a `PureComponent`.** It only re-renders when its props change, using a shallow comparison. If you pass a new function or object on every parent render, such as an inline `renderItem`, the props are no longer equal and the list re-renders.\n\n2. **Avoid an anonymous `renderItem`.** In function components, define `renderItem` outside the returned JSX and wrap it in `useCallback` so it isn't recreated on every render. In class components, define it outside the `render` method.\n```tsx\nconst renderItem = useCallback(({item}) => (\n  <View key={item.key}><Text>{item.title}</Text></View>\n), []);\n<FlatList data={items} renderItem={renderItem} />\n```\n\n3. **Use `extraData` for outside state that `renderItem` depends on.** Once `renderItem` has a stable reference, the list won't know when external state changes, such as a selected id. Pass that state through `extraData` (for example `extraData={selectedId}`) so the list updates only when that value changes. Anything `renderItem` depends on should reach FlatList as a prop whose value changes (is not `===`) when it updates.\n\n4. **Use `keyExtractor` or a `key` on each item.** Stable keys let the list cache items and track re-ordering. Example: `keyExtractor={item => item.id}`.\n\n5. **Provide `getItemLayout` if all items are the same height** (or width, for horizontal lists). This removes the need for async layout calculations.\n\nOne more thing to know: the list doesn't keep internal state for items that scroll out of the render window. Keep item state in the item data or in an external store, not inside the item components.",
+      "urls": [
+        "https://reactnative.dev/docs/flatlist",
+        "https://reactnative.dev/docs/flatlist",
+        "https://reactnative.dev/docs/flatlist",
+        "https://reactnative.dev/docs/optimizing-flatlist-configuration"
+      ],
+      "usage": {
+        "input_tokens": 3349,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 749,
+        "output_tokens_details": {
+          "thinking_tokens": 119
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.028376,
+      "retrieveMs": 352.55145799999997,
+      "llmMs": 7736.178208
+    },
+    {
+      "question": "expo prebuild clears ios folder",
+      "status": "ok",
+      "answer": "Running `npx expo prebuild` on its own does not wipe your **ios** (or **android**) folder. It layers changes on top of the existing native files. That is faster, but it may not give the same result in every case.\n\nThe folder is deleted only when you pass the `--clean` flag (`npx expo prebuild --clean`). That flag removes the existing native directories and regenerates them from your app config (app.json/app.config.js). As a result, any manual edits you made inside **ios** or **android** are lost.\n\nKey points:\n- **Git warning:** `--clean` warns you if you have uncommitted git changes, so commit first if you might want to revert. The prompt is skipped in CI. You can turn it off with `EXPO_NO_GIT_STATUS=1`.\n- **Why `--clean` is still recommended:** it is the safest option because some config plugins (for example ones using regex-based \"dangerous modifiers\") aren't idempotent. Re-running prebuild without `--clean` can then produce unexpected results.\n- **Keeping native changes:** don't edit the generated directories by hand. Make the changes through app config or config plugins, which are applied every time prebuild runs. That way regenerating the **ios** folder doesn't lose anything.\n- **Git ignore:** new projects add `/android` and `/ios` to **.gitignore** by default, since these folders are treated as generated output.\n- **Expo Build:** if your project already contains **android** and **ios** directories, Expo Build won't run prebuild, so it doesn't overwrite them.\n\nAfter regenerating, you can rebuild with `npx expo run:ios`.",
+      "urls": [
+        "https://docs.expo.dev/workflow/continuous-native-generation/",
+        "https://docs.expo.dev/workflow/continuous-native-generation/",
+        "https://docs.expo.dev/guides/adopting-prebuild/",
+        "https://docs.expo.dev/guides/local-app-development/"
+      ],
+      "usage": {
+        "input_tokens": 2954,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 569,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.023196,
+      "retrieveMs": 318.28379099999984,
+      "llmMs": 6348.7998339999995
+    },
+    {
+      "question": "pod install doesn't work",
+      "status": "ok",
+      "answer": "These docs don't cover general `pod install` failures, so I can't diagnose your specific error. They do cover a few related points:\n\n1. **Run it from the right place.** `pod install` has to run inside your `ios` directory. From the project root you can run `npx pod-install` instead. After it succeeds, rebuild the app (e.g. `npm run ios` or `yarn ios`).\n\n2. **React Native Firebase with SPM:**\n   - If `pod install` warns that the SPM build settings could not be applied, or Xcode can't resolve a Firebase module, add `rnfirebase_apply_spm_build_settings(installer)` to your existing `post_install` block in `ios/Podfile`, after `react_native_post_install`. Then re-run `pod install`.\n   - If it warns that automatic framework embedding could not be configured, add `post_integrate do |installer| rnfirebase_add_spm_embed_phase(installer) end` to `ios/Podfile`. Then re-run `pod install`.\n   - Only add these fallbacks when the warning appears, or when the app target lacks the `[RNFB] Embed Firebase SPM Frameworks` phase.\n   - If `spm_dependency` is unavailable, upgrade to React Native 0.75 or newer.\n   - If SPM and CocoaPods both produce the same Firebase framework, remove any Firebase pods or packages you declared manually, so RNFB handles Firebase dependency resolution.\n\nIf none of this matches, please share the exact error message from `pod install`.",
+      "urls": [
+        "https://reactnative.dev/docs/libraries",
+        "https://rnfirebase.io/ios-spm",
+        "https://rnfirebase.io/ios-spm"
+      ],
+      "usage": {
+        "input_tokens": 2264,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 711,
+        "output_tokens_details": {
+          "thinking_tokens": 173
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.023276,
+      "retrieveMs": 298.7547919999997,
+      "llmMs": 6971.953958
+    },
+    {
+      "question": "Firebase init crash",
+      "status": "ok",
+      "answer": "The provided docs don't describe a specific \"Firebase init crash\", so I can't pinpoint the cause without the actual error message. These related points may help:\n\n1. **Missing firebase.json:** One FAQ issue (its exact symptom is cut off in the docs I have) is fixed by creating a `firebase.json` file at the root of your project. Create it before the next CI or native build that runs the Core Configuration script. If you don't want to change any default React Native Firebase settings, leave the React Native section empty: `{ \"react-native\": {} }`.\n\n2. **Where to call initializeApp:** On native Android/iOS, the default app is configured by `google-services.json` and `GoogleService-Info.plist`. Do **not** call `initializeApp` for the default app there. Call `initializeApp(firebaseConfig)` only on web / \"Other\" platforms, for example inside `if (Platform.OS === 'web')`, using your Firebase web app config. After that, use `getApp()`.\n\n3. **Setup checklist:** Make sure `@react-native-firebase/app` is installed and native config is complete: the Android `google-services.json`, the iOS `GoogleService-Info.plist`, and the Expo config plugin or React Native CLI setup. Rebuild the native apps afterwards (`cd ios && pod install` on iOS). From v26, New Architecture is required for packages with a native bridge.\n\nIf you share the actual error message, I can check whether the docs cover it.",
+      "urls": [
+        "https://rnfirebase.io/faqs-and-tips",
+        "https://rnfirebase.io/",
+        "https://rnfirebase.io/crashlytics/usage"
+      ],
+      "usage": {
+        "input_tokens": 2522,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 711,
+        "output_tokens_details": {
+          "thinking_tokens": 194
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.024308,
+      "retrieveMs": 322.32979200000045,
+      "llmMs": 7293.987042000001
+    },
+    {
+      "question": "Firebase login doesn't work",
+      "status": "ok",
+      "answer": "The provided documentation has no single fix for a generic \"login doesn't work\" problem. The most useful first step it gives is to catch the error and read its code, which tells you why sign-in failed.\n\n**1. Catch and inspect the error.** Native sign-in failures are thrown as a `NativeFirebaseAuthError`. Check `error.code` against the Firebase Auth error reference. The error's `userInfo` may also include `authCredential`, or `resolver` for multi-factor sign-in:\n\n```js\ntry {\n  await signInWithEmailAndPassword(getAuth(), email, password);\n} catch (error) {\n  console.log(error.code, error.userInfo?.authCredential);\n}\n```\n\n**2. If the code is `auth/account-exists-with-different-credential`:** this happens when \"One account per email address\" is enabled and the email already belongs to another provider (e.g. signing in with Google when the account was created with Facebook).\n- Have the user sign in with the existing provider first.\n- Then link the pending credential with `linkWithCredential(user, credential)`.\n- Make sure `getAuth().currentUser` is not null before linking.\n\n**3. If you use Expo:** React Native Firebase works with Expo development builds, so use one of those.\n\n**4. If you're on an old v6 release:** v6.0.1 fixed `verifyPhoneNumber` problems on iOS and Android. v6.0.2 fixed iOS auth event subscriptions not being removed correctly on reload. Upgrading may help if you're hitting those issues.\n\nIf none of this matches, share the exact error code and message and which sign-in method you're using.",
+      "urls": [
+        "https://rnfirebase.io/auth/usage",
+        "https://rnfirebase.io/auth/social-auth",
+        "https://docs.expo.dev/develop/authentication/",
+        "https://rnfirebase.io/releases/v6.0.1",
+        "https://rnfirebase.io/releases/v6.0.2"
+      ],
+      "usage": {
+        "input_tokens": 1902,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 712,
+        "output_tokens_details": {
+          "thinking_tokens": 124
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.021848,
+      "retrieveMs": 703.6130000000012,
+      "llmMs": 7426.345959000002
+    },
+    {
+      "question": "push notifications not received on iOS",
+      "status": "ok",
+      "answer": "The provided docs don't have a single fix for this, but they point to several things to check.\n\n**1. Check the send result (Expo push service).** If sending returns an error, look at the `details` property of the push ticket or receipt. The Expo docs on sending notifications list common error codes and how to fix them.\n\n**2. Make sure you actually have a token.** On iOS, `getDevicePushTokenAsync` and `getExpoPushTokenAsync` can take a long time to resolve. Apple says this is outside the library's control and not necessarily an error. For example, the device may have no internet connection or be in airplane mode. Your app should carry on normally and disable only the features that need push. Apple's Technical Note TN2265 on troubleshooting push notifications is the most reliable source for this problem.\n\n**3. If you use the native-code setup with React Native's `PushNotificationIOS`:**\n- This module is deprecated. Use a community package instead, or `expo-notifications` in the managed Expo workflow.\n- Configure push notifications with Apple and your server-side system.\n- Enable remote notifications in your project.\n- Implement the registration callbacks in `AppDelegate`, even if React Native starts from `SceneDelegate`. These are `didRegisterForRemoteNotificationsWithDeviceToken` and `didFailToRegisterForRemoteNotificationsWithError`, which forward to `RCTPushNotificationManager`. Listen for the `registrationError` event to see why registration failed.\n- Implement `UNUserNotificationCenterDelegate` and set `center.delegate = self` in `didFinishLaunchingWithOptions`.\n\n**4. Notifications that arrive while the app is in the foreground.** `userNotificationCenter:willPresentNotification:withCompletionHandler:` decides whether these are shown. The sample code calls `completionHandler(UNNotificationPresentationOptionNone)`, which means nothing is displayed. Pass presentation options there if you want foreground notifications to appear.\n\n**5. Tapped notifications.** Implement `didReceiveNotificationResponse:withCompletionHandler:`. Call `setInitialNotification:` when the tap launched the app, so `getInitialNotification()` works on the JS side. Call `didReceiveNotification:` too, but only in one of the two callbacks to avoid handling the same notification twice.",
+      "urls": [
+        "https://docs.expo.dev/push-notifications/faq/",
+        "https://reactnative.dev/docs/pushnotificationios",
+        "https://reactnative.dev/docs/pushnotificationios",
+        "https://reactnative.dev/docs/pushnotificationios",
+        "https://reactnative.dev/docs/pushnotificationios"
+      ],
+      "usage": {
+        "input_tokens": 2895,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 956,
+        "output_tokens_details": {
+          "thinking_tokens": 132
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.0307,
+      "retrieveMs": 310.82020799999736,
+      "llmMs": 8826.938458999997
+    },
+    {
+      "question": "how to read a Firestore document once without a realtime listener",
+      "status": "ok",
+      "answer": "Use a one-time read with `getDoc` on a `DocumentReference` (or `getDocs` on a `CollectionReference` for a whole collection). These read the data once; they do not set up a realtime listener.\n\n```js\nimport { getFirestore, collection, doc, getDoc } from '@react-native-firebase/firestore';\n\nconst db = getFirestore();\nconst user = await getDoc(doc(collection(db, 'Users'), 'ABC'));\n\nif (user.exists()) {\n  console.log('User data:', user.data());\n}\n```\n\n`data()` returns `undefined` when the document doesn't exist, so check `exists()` first. To read a nested field, use `get` with a dot-notated path, for example `user.get('info.address.zipcode')`.\n\nBy default `getDoc` tries the server and falls back to the local cache when offline. You can force where the data comes from:\n- `getDocFromServer(ref)` reads from the server only.\n- `getDocFromCache(ref)` reads from the local cache only. Wrap it in `try`/`catch`, because it can reject when the document isn't in the cache.\n\nThe returned `DocumentSnapshot` also exposes `metadata.fromCache`, which tells you whether the data came from the local cache.",
+      "urls": [
+        "https://rnfirebase.io/firestore/usage",
+        "https://rnfirebase.io/firestore/usage",
+        "https://rnfirebase.io/firestore/usage"
+      ],
+      "usage": {
+        "input_tokens": 4090,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 455,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.02546,
+      "retrieveMs": 859.6013329999987,
+      "llmMs": 4891.898708000001
+    },
+    {
+      "question": "how to enable Hermes in an Expo app",
+      "status": "ok",
+      "answer": "In Expo you usually don't need to do anything: Hermes is the default JavaScript engine in Expo and is fully supported across all Expo tooling.\n\nIf you want to set it explicitly, add the `jsEngine` field to your app config (app.json):\n\n```json\n{\n  \"expo\": {\n    \"jsEngine\": \"hermes\"\n  }\n}\n```\n\nYou can also set it per platform. A `jsEngine` value inside a platform section (`ios` or `android`) takes precedence over the top-level field. For example, this uses Hermes everywhere except iOS, which uses JSC:\n\n```json\n{\n  \"expo\": {\n    \"jsEngine\": \"hermes\",\n    \"ios\": { \"jsEngine\": \"jsc\" }\n  }\n}\n```\n\nAlternatively, you can set `\"jsEngine\": \"hermes\"` only under the `android` key.\n\nIf you're integrating Expo into an existing native Android app, make sure `hermesEnabled=true` is set in `gradle.properties`.\n\nTo check that Hermes is actually running, test the global `HermesInternal` in JavaScript: `const isHermes = () => !!global.HermesInternal;`\n\nTo debug code running on Hermes, run `npx expo start` and press J. JavaScript debugging only works with the Hermes engine.",
+      "urls": [
+        "https://docs.expo.dev/guides/using-hermes/",
+        "https://docs.expo.dev/brownfield/integrated-approach/",
+        "https://reactnative.dev/docs/hermes",
+        "https://docs.expo.dev/guides/using-hermes/"
+      ],
+      "usage": {
+        "input_tokens": 2896,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 501,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.021604,
+      "retrieveMs": 340.3119169999991,
+      "llmMs": 4963.978208
+    },
+    {
+      "question": "Crashlytics does not show crashes from an Android release build",
+      "status": "ok",
+      "answer": "The provided docs suggest these checks:\n\n1. **Restart the app fully after the crash.** Crashlytics only uploads queued reports when the app launches. Trigger a crash (for example with `crash`) or a `recordError` event, then close and relaunch the app.\n\n2. **Confirm Crashlytics is set up correctly.** If the Crashlytics dashboard in the Firebase Console still tells you to set up, build or run your app, setup is incomplete. With React Native CLI on Android you also need the Android Additional Setup steps. Also make sure the console is open on the same Firebase project your app uses.\n\n3. **Look for a missing build ID error.** The error \"The Crashlytics build ID is missing\" means the Crashlytics tooling is absent from your app's build configuration. Recheck the Android setup and make sure you have a valid Crashlytics account.\n\n4. **For native (C/C++) crashes, enable native symbol upload.** In `android/app/build.gradle`, add this inside `android.buildTypes.release`:\n`firebaseCrashlytics { nativeSymbolUploadEnabled true; unstrippedNativeLibsDir 'build/intermediates/merged_native_libs/release/out/lib' }`\nThen run the upload task after each build, for example from the `android` folder: `./gradlew app:assembleRelease app:uploadCrashlyticsSymbolFileRelease`. This uploads the native symbols Crashlytics needs to show readable native stack traces.\n\nCollection is disabled only in debug builds unless `crashlytics_debug_enabled` is `true`, so this should not affect a release build. A release build does report fatal crashes, `recordError` events and unhandled promise rejections.",
+      "urls": [
+        "https://rnfirebase.io/crashlytics/crash-reports",
+        "https://rnfirebase.io/crashlytics/android-setup",
+        "https://rnfirebase.io/crashlytics/android-setup"
+      ],
+      "usage": {
+        "input_tokens": 2145,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 773,
+        "output_tokens_details": {
+          "thinking_tokens": 170
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.02404,
+      "retrieveMs": 329.2361660000024,
+      "llmMs": 7887.714708999993
+    },
+    {
+      "question": "@react-native-firebase/messaging 21.3.0 crashes on Android 15 with Expo SDK 52, which version fixes it?",
+      "status": "ok",
+      "answer": "I don't know. The provided documentation doesn't mention a crash in @react-native-firebase/messaging 21.3.0 on Android 15 with Expo SDK 52, or which version fixes it. The available notes only cover older releases (v6.x bug fixes) and v27 migration changes, so they don't answer this.",
+      "urls": [],
+      "usage": {
+        "input_tokens": 2697,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 117,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "cost": 0.013128,
+      "retrieveMs": 708.1112500000017,
+      "llmMs": 2314.047458000001
+    }
+  ]
+}
