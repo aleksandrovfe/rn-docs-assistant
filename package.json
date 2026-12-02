@@ -8,7 +8,9 @@
     "chunk": "tsx src/chunk.ts",
     "embed": "tsx --env-file=.env src/embed.ts",
     "search": "tsx --env-file=.env src/search.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "ask": "tsx --env-file=.env src/ask.ts",
+    "bench": "tsx --env-file=.env src/bench.ts"
   },
   "keywords": [],
   "author": "",
@@ -18,5 +20,9 @@
     "@types/node": "^26.6.6",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "zod": "^4.6.7"
   }
 }
